@@ -29,6 +29,9 @@ These are the most refined, tested skills in this collection:
 
 ## Available Skills
 
+- **[Agent Cursors Build](./agent-cursors-build/SKILL.md)**  
+  Make a premium, seamless HyperFrames loop in which several AI-agent cursors, each with its own colour and role label, build something together on an isometric canvas (a building, a website, a product). Every line appears exactly where a cursor drags, and real text is written onto the surfaces, beside a brand logo and an agent status legend. It ships two working templates (a building and a website) and a logo-keying script for dark backgrounds.
+
 - **[Urdish Copywriter](./urdish-copywriter/SKILL.md)**  
   Write natural Urdish content with platform-specific tone and formatting.
 

@@ -1,0 +1,425 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #08090a; font-family: "Inter", sans-serif; }
+
+    /* Brand lockup + agent legend (left column) */
+    #logo { position: absolute; left: 64px; top: 352px; width: 420px; height: auto; }
+    #legend { position: absolute; left: 66px; top: 516px; width: 418px; font-family: "Inter", sans-serif; }
+    .lg-row { position: relative; display: flex; align-items: center; height: 42px; border-top: 1px solid #2a2e33; font-size: 17px; color: #c9ced4; }
+    .lg-row:last-child { border-bottom: 1px solid #2a2e33; }
+    .lg-dot { width: 9px; height: 9px; border-radius: 50%; margin-right: 12px; flex: none; }
+    .lg-id { width: 108px; font-weight: 700; letter-spacing: 0.04em; }
+    .lg-role { color: #8a9099; letter-spacing: 0.06em; }
+    .lg-st { position: absolute; right: 0; top: 0; height: 42px; line-height: 42px; font-size: 15px; letter-spacing: 0.08em; color: #b4bac1; }
+    .st-work, .st-done { opacity: 0; }
+
+
+    /* Building workspace and agents, nudged right of the logo column */
+    #stage { position: absolute; left: 36px; top: 0; width: 1080px; height: 1080px; }
+    #art { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; }
+    .grid { stroke: #24282d; stroke-width: 1; fill: none; }
+    .grid-axis { stroke: #30353b; }
+    .ln { fill: none; stroke-dasharray: 1 1; stroke-dashoffset: 1; stroke-linecap: round; }
+    .back { stroke: rgba(233, 236, 239, 0.26); stroke-width: 1; }
+    .col { stroke: #eceff2; stroke-width: 1.6; }
+    .slab { stroke: #eceff2; stroke-width: 1.8; }
+    .mul { stroke: rgba(233, 236, 239, 0.5); stroke-width: 0.9; }
+    .fx, .fy, .ft { opacity: 0; }
+    .fx { fill: rgba(47, 53, 60, 0.88); }
+    .fy { fill: rgba(36, 40, 46, 0.88); }
+    .ft { fill: rgba(56, 62, 69, 0.9); }
+    .dim { stroke: #e07a6b; stroke-width: 1.2; fill: none; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+    .ring { fill: none; stroke-width: 1.5; opacity: 0; }
+    .tick { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+    #dim-label { font-family: "Inter", sans-serif; font-size: 16px; letter-spacing: 0.06em; fill: #e07a6b; opacity: 0; }
+
+    /* Agent cursors */
+    .cur { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+    .cur-arrow { position: absolute; left: -2px; top: -2px; width: 22px; height: 26px; transform-origin: 2px 2px; }
+    .cur-tag { position: absolute; left: 18px; top: 24px; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+      padding: 5px 10px 5px 8px; border-radius: 6px; background: rgba(8, 9, 10, 0.92); border: 1px solid;
+      font-family: "Inter", sans-serif; font-size: 15px; letter-spacing: 0.05em; color: #e6e9ec; }
+    .cur.flip .cur-tag { left: auto; right: 6px; }
+    .cur-role { color: #b4bac1; }
+    .cur-role .alt { display: none; }
+
+  </style>
+
+  <div id="root" data-composition-id="build" data-width="1080" data-height="1080">
+    <img id="logo" src="assets/bidzest-logo.png" alt="BIDZEST Preconstruction Services" />
+
+    <div id="legend">
+      <div class="lg-row"><span class="lg-dot" style="background:#18a59c"></span><span class="lg-id">AGENT 01</span><span class="lg-role">FRAMEWORK</span>
+        <span class="lg-st st-idle" id="s1i">IDLE</span><span class="lg-st st-work" id="s1w">DRAWING…</span><span class="lg-st st-done" id="s1d">DONE ✓</span></div>
+      <div class="lg-row"><span class="lg-dot" style="background:#e0b04f"></span><span class="lg-id">AGENT 02</span><span class="lg-role">FLOORS + WALLS</span>
+        <span class="lg-st st-idle" id="s2i">IDLE</span><span class="lg-st st-work" id="s2w">BUILDING…</span><span class="lg-st st-done" id="s2d">DONE ✓</span></div>
+      <div class="lg-row"><span class="lg-dot" style="background:#6ea8e0"></span><span class="lg-id">AGENT 03</span><span class="lg-role">DETAILS</span>
+        <span class="lg-st st-idle" id="s3i">IDLE</span><span class="lg-st st-work" id="s3w">DETAILING…</span><span class="lg-st st-done" id="s3d">DONE ✓</span></div>
+      <div class="lg-row"><span class="lg-dot" style="background:#e07a6b"></span><span class="lg-id">AGENT 04</span><span class="lg-role">REVIEW</span>
+        <span class="lg-st st-idle" id="s4i">IDLE</span><span class="lg-st st-work" id="s4w">CHECKING…</span><span class="lg-st st-done" id="s4d">VALIDATED ✓</span></div>
+    </div>
+
+    <div id="stage" data-layout-allow-overflow>
+    <svg id="art" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+      <g id="g-grid"></g>
+      <g id="g-back"></g>
+      <g id="g-faces"></g>
+      <g id="g-front"></g>
+      <g id="g-detail"></g>
+      <g id="g-roof"></g>
+      <g id="g-review">
+        <text id="dim-label" x="1004" y="476" text-anchor="end">H 21.6 m</text>
+      </g>
+      <g id="g-fx"></g>
+    </svg>
+
+    <div class="cur" id="c1" data-layout-allow-overflow><svg class="cur-arrow" viewBox="0 0 22 26"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L13.5 22.6 L10 15.4 L17 15.4 Z" fill="#18a59c" stroke="#101214" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <div class="cur-tag" style="border-color:rgba(24,165,156,0.55)"><span class="cur-role" style="color:#18a59c">FRAMEWORK</span></div></div>
+    <div class="cur flip" id="c2" data-layout-allow-overflow><svg class="cur-arrow" viewBox="0 0 22 26"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L13.5 22.6 L10 15.4 L17 15.4 Z" fill="#e0b04f" stroke="#101214" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <div class="cur-tag" style="border-color:rgba(224,176,79,0.55)"><span class="cur-role" style="color:#e0b04f">FLOORS + WALLS</span></div></div>
+    <div class="cur" id="c3" data-layout-allow-overflow><svg class="cur-arrow" viewBox="0 0 22 26"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L13.5 22.6 L10 15.4 L17 15.4 Z" fill="#6ea8e0" stroke="#101214" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <div class="cur-tag" style="border-color:rgba(110,168,224,0.55)"><span class="cur-role" style="color:#6ea8e0">DETAILS</span></div></div>
+    <div class="cur" id="c4" data-layout-allow-overflow><svg class="cur-arrow" viewBox="0 0 22 26"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L13.5 22.6 L10 15.4 L17 15.4 Z" fill="#e07a6b" stroke="#101214" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <div class="cur-tag" style="border-color:rgba(224,122,107,0.55)"><span class="cur-role" style="color:#e07a6b"><span class="main" id="c4-main">REVIEW</span><span class="alt" id="c4-alt">VALIDATED</span></span></div></div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      // ---- Isometric projection -------------------------------------------------------
+      const S = 60, OX = 730, OY = 578, C = 0.8660254;
+      const P = (x, y, z = 0) => [OX + (x - y) * C * S, OY + (x + y) * 0.5 * S - z * S];
+      const NS = "http://www.w3.org/2000/svg";
+      const $ = (id) => document.getElementById(id);
+      const f2 = (v) => v.toFixed(2);
+      function mk(tag, attrs, parent) {
+        const e = document.createElementNS(NS, tag);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        parent.appendChild(e);
+        return e;
+      }
+      const lines = []; // every drawn line, for the loop-out
+      const faces = [];
+      function L(g, a, b, cls) {
+        const pa = P(...a), pb = P(...b);
+        const e = mk("path", { d: `M${f2(pa[0])},${f2(pa[1])} L${f2(pb[0])},${f2(pb[1])}`, class: "ln " + cls, pathLength: 1 }, g);
+        lines.push({ e, z: Math.max(a[2], b[2]) });
+        return e;
+      }
+      function F(g, pts, cls) {
+        const e = mk("polygon", { points: pts.map((p) => P(...p).map(f2).join(",")).join(" "), class: cls }, g);
+        faces.push(e);
+        return e;
+      }
+
+      const gGrid = $("g-grid"), gBack = $("g-back"), gFaces = $("g-faces"), gFront = $("g-front"),
+        gDetail = $("g-detail"), gRoof = $("g-roof"), gFx = $("g-fx");
+
+      // ---- Ground grid (the empty workspace) -------------------------------------------
+      for (let x = -0.5; x <= 5.51; x += 0.5) {
+        const a = P(x, -0.5), b = P(x, 4.5);
+        mk("path", { d: `M${f2(a[0])},${f2(a[1])} L${f2(b[0])},${f2(b[1])}`, class: "grid" + (x % 1 === 0 ? " grid-axis" : "") }, gGrid);
+      }
+      for (let y = -0.5; y <= 4.51; y += 0.5) {
+        const a = P(-0.5, y), b = P(5.5, y);
+        mk("path", { d: `M${f2(a[0])},${f2(a[1])} L${f2(b[0])},${f2(b[1])}`, class: "grid" + (y % 1 === 0 ? " grid-axis" : "") }, gGrid);
+      }
+
+      // ---- Building geometry -----------------------------------------------------------
+      // Podium: x 0..5, y 0..4, two floors. Tower: x 1..4, y 1..3, five floors.
+      const POD = { x0: 0, x1: 5, y0: 0, y1: 4, levels: [0, 0.8, 1.6] };
+      const TOW = { x0: 1, x1: 4, y0: 1, y1: 3, levels: [1.6, 2.3, 3.0, 3.7, 4.4, 5.1] };
+      const isFront = (b, x, y) => x === b.x1 || y === b.y1;
+
+      function columns(b) {
+        const out = {};
+        const zb = b.levels[0], zt = b.levels[b.levels.length - 1];
+        for (let x = b.x0; x <= b.x1; x++)
+          for (let y = b.y0; y <= b.y1; y++) {
+            const front = isFront(b, x, y);
+            out[x + "," + y] = { e: L(front ? gFront : gBack, [x, y, zb], [x, y, zt], front ? "col" : "back"), x, y, front };
+          }
+        return out;
+      }
+      function slabs(b) {
+        return b.levels.map((z) => ({
+          z,
+          fy: L(gFront, [b.x0, b.y1, z], [b.x1, b.y1, z], "slab"), // front-left edge
+          fx: L(gFront, [b.x1, b.y1, z], [b.x1, b.y0, z], "slab"), // front-right edge
+          b1: L(gBack, [b.x0, b.y0, z], [b.x1, b.y0, z], "back"),
+          b2: L(gBack, [b.x0, b.y0, z], [b.x0, b.y1, z], "back"),
+        }));
+      }
+      function panels(b) {
+        const out = { y: [], x: [], top: null };
+        for (let j = 0; j < b.levels.length - 1; j++) {
+          const zb = b.levels[j], zt = b.levels[j + 1];
+          for (let x = b.x0; x < b.x1; x++) out.y.push({ e: F(gFaces, [[x, b.y1, zb], [x + 1, b.y1, zb], [x + 1, b.y1, zt], [x, b.y1, zt]], "fy"), u: x + 0.5 - b.x0, floor: j });
+          for (let y = b.y0; y < b.y1; y++) out.x.push({ e: F(gFaces, [[b.x1, y, zb], [b.x1, y + 1, zb], [b.x1, y + 1, zt], [b.x1, y, zt]], "fx"), u: b.y1 - (y + 0.5), floor: j });
+        }
+        const zt = b.levels[b.levels.length - 1];
+        out.top = F(gFaces, [[b.x0, b.y0, zt], [b.x1, b.y0, zt], [b.x1, b.y1, zt], [b.x0, b.y1, zt]], "ft");
+        return out;
+      }
+      function mullions(b) {
+        const out = { y: [], x: [] };
+        for (let j = 0; j < b.levels.length - 1; j++) {
+          const zb = b.levels[j] + 0.12, zt = b.levels[j + 1] - 0.06;
+          for (let x = b.x0; x < b.x1; x++) {
+            const set = [L(gDetail, [x + 0.08, b.y1, zb], [x + 0.92, b.y1, zb], "mul")];
+            for (const k of [1 / 3, 2 / 3]) set.push(L(gDetail, [x + k, b.y1, zb], [x + k, b.y1, zt], "mul"));
+            out.y.push({ set, u: x + 0.5 - b.x0, floor: j });
+          }
+          for (let y = b.y0; y < b.y1; y++) {
+            const set = [L(gDetail, [b.x1, y + 0.08, zb], [b.x1, y + 0.92, zb], "mul")];
+            for (const k of [1 / 3, 2 / 3]) set.push(L(gDetail, [b.x1, y + k, zb], [b.x1, y + k, zt], "mul"));
+            out.x.push({ set, u: b.y1 - (y + 0.5), floor: j });
+          }
+        }
+        return out;
+      }
+
+      // Painter's order: podium before tower in every layer.
+      const podCols = columns(POD), podSlabs = slabs(POD), podPan = panels(POD);
+      const towCols = columns(TOW), towSlabs = slabs(TOW), towPan = panels(TOW);
+      const podMul = mullions(POD), towMul = mullions(TOW);
+
+      // Entrance canopy on the podium's front-left face
+      const canFace = F(gDetail, [[2, 4, 0.45], [3, 4, 0.45], [3, 4.6, 0.45], [2, 4.6, 0.45]], "ft");
+      const can = [
+        L(gDetail, [2, 4.6, 0.45], [3, 4.6, 0.45], "col"),
+        L(gDetail, [3, 4.6, 0.45], [3, 4, 0.45], "col"),
+        L(gDetail, [2, 4.6, 0.45], [2, 4, 0.45], "col"),
+        L(gDetail, [2.1, 4.5, 0], [2.1, 4.5, 0.45], "col"),
+        L(gDetail, [2.9, 4.5, 0], [2.9, 4.5, 0.45], "col"),
+      ];
+
+      // Rooftop plant room: drawn slightly off, then moved into place by Agent 04
+      const R = { x0: 2.2, x1: 3.4, y0: 1.5, y1: 2.4, z0: 5.1, z1: 5.55 };
+      const roofFaces = [
+        F(gRoof, [[R.x1, R.y0, R.z0], [R.x1, R.y1, R.z0], [R.x1, R.y1, R.z1], [R.x1, R.y0, R.z1]], "fx"),
+        F(gRoof, [[R.x0, R.y1, R.z0], [R.x1, R.y1, R.z0], [R.x1, R.y1, R.z1], [R.x0, R.y1, R.z1]], "fy"),
+        F(gRoof, [[R.x0, R.y0, R.z1], [R.x1, R.y0, R.z1], [R.x1, R.y1, R.z1], [R.x0, R.y1, R.z1]], "ft"),
+      ];
+      const roofLines = [
+        L(gRoof, [R.x0, R.y1, R.z1], [R.x1, R.y1, R.z1], "col"),
+        L(gRoof, [R.x1, R.y1, R.z1], [R.x1, R.y0, R.z1], "col"),
+        L(gRoof, [R.x1, R.y0, R.z1], [R.x0, R.y0, R.z1], "col"),
+        L(gRoof, [R.x0, R.y0, R.z1], [R.x0, R.y1, R.z1], "col"),
+        L(gRoof, [R.x0, R.y1, R.z0], [R.x0, R.y1, R.z1], "col"),
+        L(gRoof, [R.x1, R.y1, R.z0], [R.x1, R.y1, R.z1], "col"),
+        L(gRoof, [R.x1, R.y0, R.z0], [R.x1, R.y0, R.z1], "col"),
+      ];
+      const ROOF_OFF = { x: 0.7 * C * S, y: 0.7 * 0.5 * S };
+
+      // Height dimension (Agent 04)
+      const dimA = P(5.6, 0, 0), dimB = P(5.6, 0, 5.1);
+      const dim = [
+        mk("path", { d: `M${f2(dimA[0])},${f2(dimA[1])} L${f2(dimB[0])},${f2(dimB[1])}`, class: "dim", pathLength: 1 }, $("g-review")),
+        mk("path", { d: `M${f2(dimA[0] - 7)},${f2(dimA[1])} L${f2(dimA[0] + 7)},${f2(dimA[1])}`, class: "dim", pathLength: 1 }, $("g-review")),
+        mk("path", { d: `M${f2(dimB[0] - 7)},${f2(dimB[1])} L${f2(dimB[0] + 7)},${f2(dimB[1])}`, class: "dim", pathLength: 1 }, $("g-review")),
+      ];
+
+      // ---- Timeline --------------------------------------------------------------------
+      const tl = gsap.timeline({ paused: true });
+      const COLORS = { c1: "#18a59c", c2: "#e0b04f", c3: "#6ea8e0", c4: "#e07a6b" };
+      const HOME = { c1: [1320, 210], c2: [1320, 930], c3: [760, 1140], c4: [930, -70] };
+      for (const id in HOME) {
+        tl.set("#" + id, { x: HOME[id][0], y: HOME[id][1] }, 0);
+      }
+      tl.set(gRoof, { x: ROOF_OFF.x, y: ROOF_OFF.y }, 0);
+
+      const inv = (p) => Math.acos(1 - 2 * p) / Math.PI; // inverse of sine.inOut
+      const draw = (e, t, d, ease = "power2.out") => tl.to(e, { strokeDashoffset: 0, duration: d, ease }, t);
+      const move = (id, pt, t, d, ease = "power2.inOut") => tl.to("#" + id, { x: pt[0], y: pt[1], duration: d, ease }, t);
+      function press(id, t, pt) {
+        tl.to(`#${id} .cur-arrow`, { scale: 0.82, duration: 0.07, ease: "power2.out" }, t);
+        const r = mk("circle", { class: "ring", cx: f2(pt[0]), cy: f2(pt[1]), r: 2, stroke: COLORS[id] }, gFx);
+        tl.fromTo(r, { attr: { r: 2 }, opacity: 0.9 }, { attr: { r: 15 }, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, t);
+      }
+      const release = (id, t) => tl.to(`#${id} .cur-arrow`, { scale: 1, duration: 0.12, ease: "power2.out" }, t);
+      // Drag the cursor from a to b over [t, t+d]; items at fraction u start as the cursor passes them.
+      function drag(id, a, b, t, d, items = []) {
+        tl.to("#" + id, { x: b[0], y: b[1], duration: d, ease: "sine.inOut" }, t);
+        items.forEach(([u, fn]) => fn(t + inv(Math.min(Math.max(u, 0), 1)) * d));
+      }
+      const status = (n, which, t) => {
+        tl.to([`#s${n}i`, `#s${n}w`, `#s${n}d`], { opacity: 0, duration: 0.15 }, t);
+        tl.to(`#s${n}${which}`, { opacity: 1, duration: 0.2 }, t + 0.1);
+      };
+
+      // Agent 01: structural framework and columns
+      {
+        const id = "c1";
+        // Tag sits left of the cursor near the right edge, right of it while drawing the left-hand row
+        const tag = "#c1 .cur-tag";
+        tl.set(tag, { xPercent: -100, x: -24 }, 0);
+        tl.to(tag, { xPercent: 0, x: 0, duration: 0.3, ease: "power2.inOut" }, 1.2);
+        tl.to(tag, { xPercent: -100, x: -24, duration: 0.3, ease: "power2.inOut" }, 1.85);
+        move(id, P(5, 4, 0), 0.15, 0.6, "power3.out");
+        status(1, "w", 0.7);
+        press(id, 0.78, P(5, 4, 0));
+        draw(podCols["5,4"].e, 0.82, 0.34, "sine.inOut");
+        drag(id, P(5, 4, 0), P(5, 4, 1.6), 0.82, 0.34);
+        drag(id, P(5, 4, 1.6), P(0, 4, 1.6), 1.18, 0.6, [4, 3, 2, 1, 0].map((x) => [(5 - x) / 5, (t) => draw(podCols[x + ",4"].e, t - 0.12, 0.28)]));
+        release(id, 1.8);
+        move(id, P(5, 4, 1.6), 1.82, 0.26);
+        press(id, 2.1, P(5, 4, 1.6));
+        drag(id, P(5, 4, 1.6), P(5, 0, 1.6), 2.12, 0.42, [3, 2, 1, 0].map((y) => [(4 - y) / 4, (t) => draw(podCols["5," + y].e, t - 0.12, 0.28)]));
+        release(id, 2.56);
+        const podBack = Object.values(podCols).filter((c) => !c.front).sort((a, b) => b.x + b.y - (a.x + a.y));
+        podBack.forEach((c, i) => draw(c.e, 1.75 + i * 0.035, 0.3));
+        move(id, P(4, 3, 1.6), 2.58, 0.3);
+        press(id, 2.9, P(4, 3, 1.6));
+        draw(towCols["4,3"].e, 2.92, 0.34, "sine.inOut");
+        drag(id, P(4, 3, 1.6), P(4, 3, 5.1), 2.92, 0.34);
+        drag(id, P(4, 3, 5.1), P(1, 3, 5.1), 3.28, 0.4, [3, 2, 1].map((x) => [(4 - x) / 3, (t) => draw(towCols[x + ",3"].e, t - 0.12, 0.3)]));
+        release(id, 3.7);
+        const towRest = Object.values(towCols).filter((c) => !(c.y === 3)).sort((a, b) => b.x + b.y - (a.x + a.y));
+        towRest.forEach((c, i) => draw(c.e, 3.4 + i * 0.045, 0.3));
+        status(1, "d", 3.75);
+        move(id, [1004, 214], 3.75, 0.9, "power2.inOut");
+        move(id, [992, 226], 4.65, 3.9, "sine.inOut");
+      }
+
+      // Agent 02: floor slabs, then wall panels
+      {
+        const id = "c2";
+        move(id, P(0, 4, 0), 0.9, 0.62, "power3.out");
+        status(2, "w", 1.45);
+        press(id, 1.52, P(0, 4, 0));
+        const s0 = podSlabs[0];
+        draw(s0.fy, 1.55, 0.42, "sine.inOut");
+        drag(id, P(0, 4, 0), P(5, 4, 0), 1.55, 0.42);
+        draw(s0.fx, 1.97, 0.34, "sine.inOut");
+        drag(id, P(5, 4, 0), P(5, 0, 0), 1.97, 0.34);
+        draw(s0.b1, 1.75, 0.5); draw(s0.b2, 1.85, 0.5);
+        drag(id, P(5, 0, 0), P(5, 0, 1.6), 2.36, 0.32, podSlabs.slice(1).map((s) => [s.z / 1.6, (t) => [s.fy, s.fx, s.b1, s.b2].forEach((e, k) => draw(e, t - 0.08 + k * 0.03, 0.36))]));
+        release(id, 2.7);
+        move(id, P(1, 3, 1.6), 2.72, 0.36);
+        press(id, 3.1, P(1, 3, 1.6));
+        const t0 = towSlabs[0];
+        draw(t0.fy, 3.12, 0.3, "sine.inOut");
+        drag(id, P(1, 3, 1.6), P(4, 3, 1.6), 3.12, 0.3);
+        draw(t0.fx, 3.42, 0.24, "sine.inOut");
+        drag(id, P(4, 3, 1.6), P(4, 1, 1.6), 3.42, 0.24);
+        draw(t0.b1, 3.3, 0.4); draw(t0.b2, 3.36, 0.4);
+        drag(id, P(4, 1, 1.6), P(4, 1, 5.1), 3.7, 0.45, towSlabs.slice(1).map((s) => [(s.z - 1.6) / 3.5, (t) => [s.fy, s.fx, s.b1, s.b2].forEach((e, k) => draw(e, t - 0.08 + k * 0.03, 0.34))]));
+        release(id, 4.17);
+        // Walls: sweep the podium faces, then climb the tower
+        move(id, P(0.3, 4, 0.8), 4.18, 0.24);
+        press(id, 4.42, P(0.3, 4, 0.8));
+        drag(id, P(0.3, 4, 0.8), P(4.7, 4, 0.8), 4.44, 0.36, podPan.y.map((p) => [(p.u - 0.3) / 4.4, (t) => tl.to(p.e, { opacity: 1, duration: 0.22 }, t - 0.05)]));
+        drag(id, P(4.7, 4, 0.8), P(5, 0.4, 0.8), 4.8, 0.3, podPan.x.map((p) => [(p.u - 0.3) / 3.6, (t) => tl.to(p.e, { opacity: 1, duration: 0.22 }, t - 0.05)]));
+        tl.to(podPan.top, { opacity: 1, duration: 0.3 }, 5.0);
+        drag(id, P(5, 0.4, 0.8), P(4, 3, 1.7), 5.1, 0.18);
+        drag(id, P(4, 3, 1.7), P(4, 3, 5.05), 5.28, 0.42, [0, 1, 2, 3, 4].map((j) => [j / 4.6, (t) => {
+          tl.to(towPan.y.filter((p) => p.floor === j).map((p) => p.e), { opacity: 1, duration: 0.22 }, t);
+          tl.to(towPan.x.filter((p) => p.floor === j).map((p) => p.e), { opacity: 1, duration: 0.22 }, t + 0.03);
+        }]));
+        tl.to(towPan.top, { opacity: 1, duration: 0.3 }, 5.66);
+        release(id, 5.72);
+        status(2, "d", 5.75);
+        move(id, [1004, 838], 5.75, 0.8);
+        move(id, [994, 850], 6.55, 2.0, "sine.inOut");
+      }
+
+      // Agent 03: canopy, curtain-wall mullions, rooftop plant
+      {
+        const id = "c3";
+        move(id, P(2, 4.6, 0.45), 3.55, 0.6, "power3.out");
+        status(3, "w", 4.1);
+        press(id, 4.15, P(2, 4.6, 0.45));
+        draw(can[0], 4.17, 0.2, "sine.inOut");
+        drag(id, P(2, 4.6, 0.45), P(3, 4.6, 0.45), 4.17, 0.2);
+        draw(can[1], 4.37, 0.16, "sine.inOut");
+        drag(id, P(3, 4.6, 0.45), P(3, 4, 0.45), 4.37, 0.16);
+        tl.to(canFace, { opacity: 1, duration: 0.25 }, 4.4);
+        draw(can[2], 4.4, 0.2); draw(can[3], 4.45, 0.2); draw(can[4], 4.5, 0.2);
+        release(id, 4.55);
+        move(id, P(0, 4, 1.2), 4.56, 0.12);
+        press(id, 4.66, P(0, 4, 1.2));
+        drag(id, P(0, 4, 1.2), P(5, 4, 1.2), 4.68, 0.42, podMul.y.map((m) => [m.u / 5, (t) => m.set.forEach((e, k) => draw(e, t - 0.06 + k * 0.02, 0.2))]));
+        drag(id, P(5, 4, 1.2), P(5, 0, 1.2), 5.1, 0.3, podMul.x.map((m) => [m.u / 4, (t) => m.set.forEach((e, k) => draw(e, t - 0.06 + k * 0.02, 0.2))]));
+        drag(id, P(5, 0, 1.2), P(3, 3, 1.9), 5.4, 0.12);
+        drag(id, P(3, 3, 1.9), P(3, 3, 5.0), 5.52, 0.36, [0, 1, 2, 3, 4].map((j) => [j / 4.4, (t) => {
+          towMul.y.filter((m) => m.floor === j).forEach((m, i) => m.set.forEach((e) => draw(e, t + i * 0.02, 0.2)));
+          towMul.x.filter((m) => m.floor === j).forEach((m, i) => m.set.forEach((e) => draw(e, t + 0.04 + i * 0.02, 0.2)));
+        }]));
+        release(id, 5.9);
+        // Rooftop plant room, placed slightly off on purpose
+        const off = (p) => [p[0] + ROOF_OFF.x, p[1] + ROOF_OFF.y];
+        const r0 = off(P(R.x0, R.y1, R.z1)), r1 = off(P(R.x1, R.y1, R.z1)), r2 = off(P(R.x1, R.y0, R.z1));
+        move(id, r0, 5.92, 0.16);
+        press(id, 6.08, r0);
+        draw(roofLines[0], 6.1, 0.16, "sine.inOut");
+        drag(id, r0, r1, 6.1, 0.16);
+        draw(roofLines[1], 6.26, 0.14, "sine.inOut");
+        drag(id, r1, r2, 6.26, 0.14);
+        roofLines.slice(2).forEach((e, i) => draw(e, 6.3 + i * 0.03, 0.16));
+        tl.to(roofFaces, { opacity: 1, duration: 0.25 }, 6.3);
+        release(id, 6.42);
+        status(3, "d", 6.45);
+        move(id, [600, 812], 6.45, 0.8);
+        move(id, [588, 822], 7.25, 1.3, "sine.inOut");
+      }
+
+      // Agent 04: inspection, correction, validation
+      {
+        const id = "c4";
+        // Tag flips left while checking the right-hand corner, and again beside the dimension line
+        const tag = "#c4 .cur-tag";
+        tl.to(tag, { xPercent: -100, x: -24, duration: 0.3, ease: "power2.inOut" }, 3.4);
+        tl.to(tag, { xPercent: 0, x: 0, duration: 0.3, ease: "power2.inOut" }, 4.85);
+        tl.to(tag, { xPercent: -100, x: -24, duration: 0.3, ease: "power2.inOut" }, 6.9);
+        tl.to(tag, { xPercent: 0, x: 0, duration: 0.3, ease: "power2.inOut" }, 7.6);
+        move(id, P(0, 0, 1.6), 2.3, 0.75, "power3.out");
+        status(4, "w", 2.6);
+        press(id, 3.1, P(0, 0, 1.6));
+        release(id, 3.22);
+        move(id, P(5, 0, 1.6), 3.3, 0.8);
+        press(id, 4.15, P(5, 0, 1.6));
+        release(id, 4.27);
+        move(id, P(1, 1, 5.1), 4.4, 0.9);
+        press(id, 5.35, P(1, 1, 5.1));
+        release(id, 5.47);
+        // Grab the misplaced plant room and nudge it onto the grid
+        const grabOff = P((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2, R.z1);
+        const grab = [grabOff[0] + ROOF_OFF.x, grabOff[1] + ROOF_OFF.y];
+        move(id, grab, 6.0, 0.4);
+        press(id, 6.44, grab);
+        tl.to("#" + id, { x: grabOff[0], y: grabOff[1], duration: 0.34, ease: "power2.inOut" }, 6.48);
+        tl.to(gRoof, { x: 0, y: 0, duration: 0.34, ease: "power2.inOut" }, 6.48);
+        release(id, 6.84);
+        // Measure and frame the model
+        move(id, [dimB[0] - 2, dimB[1] + 10], 6.86, 0.3);
+        dim.forEach((e, i) => draw(e, 7.0 + i * 0.12, 0.4, "power2.inOut"));
+        tl.to("#dim-label", { opacity: 1, duration: 0.3 }, 7.2);
+        // Swap the label text so the tag box resizes to fit it
+        tl.to("#c4 .cur-tag", { opacity: 0, duration: 0.12 }, 7.2);
+        tl.set("#c4-main", { display: "none" }, 7.32);
+        tl.set("#c4-alt", { display: "inline" }, 7.32);
+        tl.to("#c4 .cur-tag", { opacity: 1, duration: 0.18 }, 7.33);
+        status(4, "d", 7.3);
+        move(id, [690, 268], 7.3, 1.3, "sine.inOut");
+      }
+
+      // ---- Loop out: everything returns to the empty workspace by 9.9 s ------------------
+      const OUT = 9.1;
+      for (const id in HOME) move(id, HOME[id], OUT + { c1: 0, c2: 0.06, c3: 0.1, c4: 0.03 }[id], 0.6, "power2.in");
+      tl.to(["#dim-label"], { opacity: 0, duration: 0.3 }, OUT);
+      tl.to(dim, { strokeDashoffset: 1, duration: 0.3, ease: "power2.in" }, OUT);
+      tl.to(faces, { opacity: 0, duration: 0.35, ease: "power2.in", stagger: { amount: 0.3, from: "end" } }, OUT + 0.1);
+      lines.sort((a, b) => b.z - a.z);
+      tl.to(lines.map((l) => l.e), { strokeDashoffset: 1, duration: 0.22, ease: "power2.in", stagger: { amount: 0.45 } }, OUT + 0.12);
+      tl.set(gRoof, { x: ROOF_OFF.x, y: ROOF_OFF.y }, 9.95);
+      tl.set("#c4-main", { display: "inline" }, 9.95);
+      tl.set("#c4-alt", { display: "none" }, 9.95);
+      for (const n of [1, 2, 3, 4]) status(n, "i", 9.35 + n * 0.08);
+      tl.set({}, {}, 10);
+
+      window.__timelines["build"] = tl;
+    })();
+  </script>
+</template>
